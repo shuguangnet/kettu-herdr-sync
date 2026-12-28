@@ -1,0 +1,8 @@
+{
+  "global": {
+    "ctrl-shift-y": "mod.open:kettu-sync"
+  },
+  "mod:kettu-sync": {
+    "ctrl-r": "kettu-sync.refresh"
+  }
+}

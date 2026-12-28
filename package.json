@@ -1,0 +1,21 @@
+{
+  "name": "kettu-herdr-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bidirectional session sync plugins for Kettu and Herdr App",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shuguangnet/kettu-herdr-sync.git"
+  },
+  "scripts": {
+    "check": "tsc -p jsconfig.json",
+    "test": "node --test",
+    "install:herdr": "bash scripts/install-herdr-mod.sh"
+  },
+  "devDependencies": {
+    "@kettuai/plugin-api": "^1.0.0",
+    "typescript": "^6.0.0"
+  }
+}

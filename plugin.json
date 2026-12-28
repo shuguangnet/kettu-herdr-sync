@@ -1,0 +1,241 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "kettu-herdr-sync",
+  "displayName": "Herdr Sync",
+  "version": "0.1.0",
+  "description": "Bidirectional session sync between Kettu and Herdr App. Browse live Herdr terminals, import sessions into Kettu in one click, and sync Kettu sessions back to Herdr App over a local loopback bridge.",
+  "license": "MIT",
+  "repository": "https://github.com/shuguangnet/kettu-herdr-sync",
+  "extensions": {
+    "sh.kettu": {
+      "format": 1,
+      "script": "./sh.kettu/main.js",
+      "api": 1,
+      "title": {
+        "en": "Herdr Sync",
+        "zh-CN": "Herdr 同步"
+      },
+      "permissions": [
+        "sessions.summary",
+        "sessions.content",
+        "sessions.start",
+        "sessions.control",
+        "workspace.read",
+        "projects.paths",
+        "projects.add",
+        "process.run",
+        "network.listen",
+        "background"
+      ],
+      "events": [
+        "session.created",
+        "session.renamed",
+        "session.activityChanged",
+        "session.turnEnded",
+        "session.archived",
+        "session.unarchived"
+      ],
+      "background": {
+        "start": true
+      },
+      "settings": [
+        {
+          "type": "section",
+          "title": {
+            "en": "Herdr CLI",
+            "zh-CN": "Herdr 命令行"
+          }
+        },
+        {
+          "key": "herdrCoreBin",
+          "type": "string",
+          "title": {
+            "en": "herdr-core binary",
+            "zh-CN": "herdr-core 可执行文件"
+          },
+          "description": {
+            "en": "Path or name of herdr-core (falls back to hc if missing).",
+            "zh-CN": "herdr-core 路径或命令名（找不到时自动回退到 hc）。"
+          },
+          "default": "herdr-core"
+        },
+        {
+          "key": "herdrAppBin",
+          "type": "string",
+          "title": {
+            "en": "herdr-app binary",
+            "zh-CN": "herdr-app 可执行文件"
+          },
+          "description": {
+            "en": "Path or name of herdr-app used to open tabs in a running Herdr window.",
+            "zh-CN": "用于在运行中的 Herdr 窗口打开标签页的 herdr-app 命令。"
+          },
+          "default": "herdr-app"
+        },
+        {
+          "type": "section",
+          "title": {
+            "en": "Local Bridge",
+            "zh-CN": "本地桥接"
+          }
+        },
+        {
+          "key": "bridgePort",
+          "type": "number",
+          "title": {
+            "en": "Bridge port",
+            "zh-CN": "桥接端口"
+          },
+          "description": {
+            "en": "Optional fixed loopback port (1024-65535). Leave empty to let Kettu pick and remember a free port.",
+            "zh-CN": "可选的固定回环端口（1024-65535）；留空时由 Kettu 自动分配并记住端口。"
+          },
+          "min": 1024,
+          "max": 65535,
+          "step": 1
+        },
+        {
+          "key": "autoPairHerdr",
+          "type": "boolean",
+          "title": {
+            "en": "Auto-pair Herdr Mod",
+            "zh-CN": "自动配对 Herdr Mod"
+          },
+          "description": {
+            "en": "Atomically write the private loopback bridge URL (mode 0600) to ~/.config/herdr-app/kettu-sync-bridge.json.",
+            "zh-CN": "将本地回环桥接地址以 0600 权限原子写入 ~/.config/herdr-app/kettu-sync-bridge.json。"
+          },
+          "default": true
+        },
+        {
+          "type": "section",
+          "title": {
+            "en": "Sync Options",
+            "zh-CN": "同步选项"
+          }
+        },
+        {
+          "key": "readHistoryLines",
+          "type": "number",
+          "title": {
+            "en": "History lines to capture",
+            "zh-CN": "抓取终端历史行数"
+          },
+          "description": {
+            "en": "How many lines of terminal history to include when importing a Herdr session into Kettu.",
+            "zh-CN": "将 Herdr 会话导入 Kettu 时抓取的终端历史行数。"
+          },
+          "min": 50,
+          "max": 1000,
+          "step": 50,
+          "default": 300
+        },
+        {
+          "key": "defaultAgent",
+          "type": "agent",
+          "title": {
+            "en": "Default agent override",
+            "zh-CN": "默认目标智能体"
+          },
+          "description": {
+            "en": "Optional Kettu agent to use for imported Herdr sessions instead of auto-matching the running CLI.",
+            "zh-CN": "可选：导入 Herdr 会话时强制使用指定 Kettu 智能体，留空则按终端内 CLI 自动匹配。"
+          }
+        },
+        {
+          "key": "includeShellTerminals",
+          "type": "boolean",
+          "title": {
+            "en": "Show shell terminals",
+            "zh-CN": "显示普通 Shell 终端"
+          },
+          "description": {
+            "en": "Include plain shell terminals alongside coding agent sessions in the Herdr list.",
+            "zh-CN": "在 Herdr 会话列表中同时显示普通 Shell 终端。"
+          },
+          "default": true
+        },
+        {
+          "key": "autoSyncBoundTurns",
+          "type": "boolean",
+          "title": {
+            "en": "Auto-sync bound turns",
+            "zh-CN": "自动同步已绑定轮次"
+          },
+          "description": {
+            "en": "Automatically record updated turn metadata when a bound Kettu session finishes a turn.",
+            "zh-CN": "当已绑定的 Kettu 会话完成一轮回复时自动更新绑定状态。"
+          },
+          "default": false
+        }
+      ],
+      "views": [
+        {
+          "id": "herdr-sessions",
+          "kind": "page",
+          "title": {
+            "en": "Herdr Sync",
+            "zh-CN": "Herdr 同步"
+          },
+          "description": {
+            "en": "Live Herdr App terminals and bidirectional session sync.",
+            "zh-CN": "实时查看 Herdr App 终端并双向同步会话。"
+          },
+          "icon": "link",
+          "pane": true
+        },
+        {
+          "id": "herdr-detail",
+          "kind": "page",
+          "title": {
+            "en": "Herdr Session",
+            "zh-CN": "Herdr 会话详情"
+          },
+          "icon": "link"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "sidebar.page",
+          "id": "herdr-sync",
+          "title": {
+            "en": "Herdr Sync",
+            "zh-CN": "Herdr 同步"
+          },
+          "icon": "./sh.kettu/icon.svg",
+          "view": "herdr-sessions"
+        },
+        {
+          "slot": "menu.item",
+          "id": "send-to-herdr",
+          "title": {
+            "en": "Send to Herdr App",
+            "zh-CN": "同步到 Herdr App"
+          },
+          "icon": "./sh.kettu/icon.svg",
+          "when": {
+            "in": ["session"]
+          }
+        }
+      ],
+      "actions": [
+        {
+          "id": "open-herdr-sync",
+          "title": {
+            "en": "Open Herdr Sync",
+            "zh-CN": "打开 Herdr 同步"
+          },
+          "icon": "link"
+        },
+        {
+          "id": "refresh-herdr",
+          "title": {
+            "en": "Refresh Herdr Sessions",
+            "zh-CN": "刷新 Herdr 会话"
+          },
+          "icon": "reload"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+kettu-sync-bridge.json
+handoff-*.md
+tmp/
